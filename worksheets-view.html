@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PYTHAGORAS TUTOR - WORKSHEETS</title>
+    <style>
+      * { box-sizing: border-box; }
+
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        padding: clamp(.75rem, 3vw, 2rem);
+        background: #090909;
+        color: #eee;
+        font: .875rem ui-monospace, monospace;
+        color-scheme: dark;
+      }
+
+      .player {
+        width: min(100%, 80rem);
+        width: min(100%, 80rem, max(24rem, calc((100dvh - 6rem) * 16 / 9)));
+      }
+
+      .worksheets-screen {
+        position: relative;
+        display: grid;
+        place-items: center;
+        border: 1px solid #505050;
+        background: #101010;
+        overflow: hidden;
+      }
+
+      #gd-frame {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        border: 0;
+        background: #000;
+      }
+
+      .worksheets-status {
+        position: absolute;
+        width: 100%;
+        padding: 0 1rem;
+        margin: 0;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .player-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: .5rem 1rem;
+        margin-top: .75rem;
+      }
+
+      .player-controls p {
+        margin: 0;
+        color: #b5b5b5;
+        line-height: 1.5;
+      }
+
+      .control-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+      }
+
+      button,
+      .maths-link {
+        padding: .6rem .85rem;
+        border: 1px solid #606060;
+        background: #161616;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        text-decoration: none;
+      }
+
+      button:hover:not(:disabled), .maths-link:hover { background: #303030; }
+      button:focus-visible, .maths-link:focus-visible { outline: 2px solid #eee; outline-offset: 3px; }
+      button:disabled { color: #888; cursor: default; }
+
+      .fullscreen-controls { display: none; }
+
+      .worksheets-screen:fullscreen {
+        border: 0;
+        background: #090909;
+      }
+
+      .worksheets-screen:fullscreen #gd-frame {
+        width: min(100vw, calc(100vh * 16 / 9));
+        width: min(100vw, calc(100dvh * 16 / 9));
+        height: auto;
+      }
+
+      .worksheets-screen:fullscreen .fullscreen-controls {
+        position: absolute;
+        inset: .75rem .75rem auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: .5rem;
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      .fullscreen-controls p {
+        margin: 0;
+        padding: .6rem .85rem;
+        background: #161616;
+      }
+
+      .fullscreen-controls p:empty { display: none; }
+      .fullscreen-controls .control-actions { margin-left: auto; pointer-events: auto; }
+    </style>
+  </head>
+  <body>
+    <main class="player" aria-label="Worksheets">
+      <div id="worksheets-screen" class="worksheets-screen">
+        <iframe
+          id="gd-frame"
+          src="/gd/index.html"
+          title="Worksheets interactive module"
+          allow="fullscreen; autoplay; gamepad; cross-origin-isolated"
+          allowfullscreen
+        ></iframe>
+        <p id="worksheets-status" class="worksheets-status" role="status">Loading worksheets…</p>
+        <div class="fullscreen-controls">
+          <p id="keyboard-status" role="status"></p>
+          <div class="control-actions">
+            <button id="exit-fullscreen" type="button">Exit fullscreen</button>
+            <a class="maths-link" href="/">Back to maths</a>
+          </div>
+        </div>
+      </div>
+      <div class="player-controls">
+        <p id="fullscreen-status" role="status">Open fullscreen to protect Ctrl+W in supported browsers.</p>
+        <div class="control-actions">
+          <button id="open-fullscreen" type="button" aria-describedby="fullscreen-status">Open fullscreen</button>
+          <a class="maths-link" href="/">Back to maths</a>
+        </div>
+      </div>
+    </main>
+    <script>
+      const worksheetsScreen = document.querySelector('#worksheets-screen');
+      const gdFrame = document.querySelector('#gd-frame');
+      const worksheetsStatus = document.querySelector('#worksheets-status');
+      const keyboardStatus = document.querySelector('#keyboard-status');
+      const fullscreenStatus = document.querySelector('#fullscreen-status');
+      const openFullscreen = document.querySelector('#open-fullscreen');
+      const exitFullscreen = document.querySelector('#exit-fullscreen');
+      const keyboard = navigator.keyboard;
+      const isEmbedded = window.top !== window;
+
+      gdFrame.addEventListener('load', () => {
+        worksheetsStatus.hidden = true;
+        try {
+          gdFrame.contentWindow?.focus();
+        } catch {}
+      });
+
+      if (!document.fullscreenEnabled || !worksheetsScreen.requestFullscreen) {
+        openFullscreen.disabled = true;
+        fullscreenStatus.textContent = isEmbedded
+          ? 'Open the worksheets in their own tab to enter fullscreen.'
+          : 'Fullscreen is unavailable here. Ctrl+W can still close this tab.';
+      } else if (isEmbedded) {
+        fullscreenStatus.textContent = 'Open the worksheets in their own tab to protect Ctrl+W.';
+      } else if (!keyboard?.lock) {
+        fullscreenStatus.textContent = 'This browser cannot protect Ctrl+W, even in fullscreen.';
+      }
+      const fullscreenHint = fullscreenStatus.textContent;
+
+      openFullscreen.addEventListener('click', async () => {
+        try {
+          await worksheetsScreen.requestFullscreen();
+        } catch {
+          fullscreenStatus.textContent = 'Could not enter fullscreen. Ctrl+W can still close this tab.';
+          return;
+        }
+
+        if (document.fullscreenElement !== worksheetsScreen) return;
+        fullscreenStatus.textContent = fullscreenHint;
+        gdFrame.focus({ preventScroll: true });
+
+        if (isEmbedded || !keyboard?.lock) {
+          keyboardStatus.textContent = isEmbedded
+            ? 'Ctrl+W is not protected in the embedded preview.'
+            : 'Keyboard lock is unavailable. Ctrl+W can still close this tab.';
+          return;
+        }
+
+        try {
+          await keyboard.lock(['KeyW']);
+        } catch {
+          if (document.fullscreenElement === worksheetsScreen) {
+            keyboardStatus.textContent = 'Keyboard lock failed. Ctrl+W can still close this tab.';
+          }
+        }
+      });
+
+      worksheetsScreen.addEventListener('fullscreenchange', () => {
+        if (document.fullscreenElement === worksheetsScreen) return;
+        keyboard?.unlock?.();
+        keyboardStatus.textContent = '';
+        openFullscreen.focus({ preventScroll: true });
+      });
+
+      exitFullscreen.addEventListener('click', async () => {
+        if (document.fullscreenElement !== worksheetsScreen) return;
+        try {
+          await document.exitFullscreen();
+        } catch {
+          keyboardStatus.textContent = 'Press Esc to exit fullscreen.';
+        }
+      });
+    </script>
+  </body>
+</html>
